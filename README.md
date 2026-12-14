@@ -39,7 +39,7 @@ Add this to `claude_desktop_config.json`:
   "mcpServers": {
     "voizbot": {
       "command": "npx",
-      "args": ["-y", "github:kodifydev/voizbot-mcp"],
+      "args": ["-y", "--allow-git=all", "github:kodifydev/voizbot-mcp"],
       "env": {
         "VOIZBOT_API_TOKEN": "vb_...",
         "VOIZBOT_PHONE_NUMBER_ID": "pn_..."
@@ -52,7 +52,7 @@ Add this to `claude_desktop_config.json`:
 ### Claude Code
 
 ```bash
-claude mcp add voizbot -e VOIZBOT_API_TOKEN=vb_... -- npx -y github:kodifydev/voizbot-mcp
+claude mcp add voizbot -e VOIZBOT_API_TOKEN=vb_... -- npx -y --allow-git=all github:kodifydev/voizbot-mcp
 ```
 
 Add `-e VOIZBOT_PHONE_NUMBER_ID=pn_...` to set a default number.
@@ -75,7 +75,9 @@ npm install
 npm test        # builds, then runs unit tests and a stdio smoke test against a fake API
 ```
 
-`dist/` is committed on purpose so `npx -y github:kodifydev/voizbot-mcp` works without a build step on the user's machine. Run `npm run build` and commit `dist/` with every source change.
+`--allow-git=all` is there because npm 12 refuses git installs by default (`EALLOWGIT`). Older npm versions ignore it.
+
+`dist/` is committed on purpose so `npx -y --allow-git=all github:kodifydev/voizbot-mcp` works without a build step on the user's machine. Run `npm run build` and commit `dist/` with every source change.
 
 API docs: https://voizbot.com/docs
 

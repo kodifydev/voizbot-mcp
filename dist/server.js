@@ -21,6 +21,27 @@ async function run(action) {
         return fail(`Unexpected error: ${error instanceof Error ? error.message : String(error)}`);
     }
 }
+function isRecord(value) {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function maskHeaders(headers) {
+    if (!isRecord(headers))
+        return headers;
+    return Object.fromEntries(Object.keys(headers).map((name) => [name, "[hidden]"]));
+}
+/** The API returns webhook headers decrypted (often third-party API keys); keep their values out of the model's context. */
+export function hideWebhookHeaders(payload) {
+    if (!isRecord(payload))
+        return payload;
+    const result = { ...payload };
+    if (Array.isArray(payload.tools)) {
+        result.tools = payload.tools.map((tool) => isRecord(tool) ? { ...tool, webhookHeaders: maskHeaders(tool.webhookHeaders) } : tool);
+    }
+    if (isRecord(payload.defaults)) {
+        result.defaults = { ...payload.defaults, functionWebhookHeaders: maskHeaders(payload.defaults.functionWebhookHeaders) };
+    }
+    return result;
+}
 const callId = z.string().min(1).describe("Call id: the jobId returned by create_call or the id from list_calls.");
 const customToolSchema = z.object({
     name: z.string().trim().min(1).max(64).describe("Function name the voice agent sees."),
@@ -111,7 +132,7 @@ export function createServer(config, client = new VoizbotClient(config)) {
         title: "List function tools",
         description: "List the function tools (webhooks the voice agent can call mid-call). Use the ids in functionToolIds or extraFunctionToolIds in create_call.",
         annotations: READ_ONLY,
-    }, () => run(() => client.request("GET", "/function-tools")));
+    }, () => run(async () => hideWebhookHeaders(await client.request("GET", "/function-tools"))));
     server.registerTool("list_calls", {
         title: "List calls",
         description: "List the organization's calls, newest first, with status, numbers, duration and whether a transcript exists.",

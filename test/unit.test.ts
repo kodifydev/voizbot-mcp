@@ -198,6 +198,24 @@ describe("MCP server", () => {
     assert.equal(captured.length, 0);
   });
 
+  it("list_function_tools hides webhook header values", async () => {
+    const client = await connect(
+      config(),
+      fakeFetch(200, {
+        ok: true,
+        tools: [{ id: "ft_1", name: "book", webhookHeaders: { "X-Api-Key": "sk_live_abc" } }, { id: "ft_2", webhookHeaders: null }],
+        defaults: { functionWebhookUrl: "https://hooks.example.test", functionWebhookHeaders: { Authorization: "Bearer xyz" } },
+      })
+    );
+    const output = text(await client.callTool({ name: "list_function_tools", arguments: {} }));
+    assert.ok(!output.includes("sk_live_abc") && !output.includes("Bearer xyz"));
+    const parsed = JSON.parse(output) as { tools: Array<{ id: string; webhookHeaders: unknown }> };
+    assert.deepEqual(parsed.tools[0]?.webhookHeaders, { "X-Api-Key": "[hidden]" });
+    assert.equal(parsed.tools[1]?.webhookHeaders, null);
+    assert.match(output, /"Authorization": "\[hidden\]"/);
+    assert.match(output, /hooks\.example\.test/);
+  });
+
   it("returns API errors as isError without the token", async () => {
     const client = await connect(config(), fakeFetch(401, { ok: false, error: "unauthorized" }));
     const result = await client.callTool({ name: "list_calls", arguments: {} });

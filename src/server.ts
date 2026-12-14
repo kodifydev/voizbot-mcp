@@ -27,6 +27,30 @@ async function run(action: () => Promise<unknown>): Promise<CallToolResult> {
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function maskHeaders(headers: unknown): unknown {
+  if (!isRecord(headers)) return headers;
+  return Object.fromEntries(Object.keys(headers).map((name) => [name, "[hidden]"]));
+}
+
+/** The API returns webhook headers decrypted (often third-party API keys); keep their values out of the model's context. */
+export function hideWebhookHeaders(payload: unknown): unknown {
+  if (!isRecord(payload)) return payload;
+  const result: Record<string, unknown> = { ...payload };
+  if (Array.isArray(payload.tools)) {
+    result.tools = payload.tools.map((tool: unknown) =>
+      isRecord(tool) ? { ...tool, webhookHeaders: maskHeaders(tool.webhookHeaders) } : tool
+    );
+  }
+  if (isRecord(payload.defaults)) {
+    result.defaults = { ...payload.defaults, functionWebhookHeaders: maskHeaders(payload.defaults.functionWebhookHeaders) };
+  }
+  return result;
+}
+
 const callId = z.string().min(1).describe("Call id: the jobId returned by create_call or the id from list_calls.");
 
 const customToolSchema = z.object({
@@ -137,7 +161,7 @@ export function createServer(config: Config, client = new VoizbotClient(config))
         "List the function tools (webhooks the voice agent can call mid-call). Use the ids in functionToolIds or extraFunctionToolIds in create_call.",
       annotations: READ_ONLY,
     },
-    () => run(() => client.request("GET", "/function-tools"))
+    () => run(async () => hideWebhookHeaders(await client.request("GET", "/function-tools")))
   );
 
   server.registerTool(

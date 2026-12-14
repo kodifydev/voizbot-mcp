@@ -10,7 +10,7 @@ It runs over stdio and needs Node 20 or later. Nothing is published to npm: `npx
 | --- | --- | --- |
 | `list_phone_numbers` | `GET /v1/phone-numbers` | Numbers you can call from (`phoneNumberId`). |
 | `list_call_templates` | `GET /v1/outbound-templates` | Outbound templates (`templateId`). |
-| `list_function_tools` | `GET /v1/function-tools` | Webhook tools the voice agent can call. |
+| `list_function_tools` | `GET /v1/function-tools` | Webhook tools the voice agent can call. Header values are hidden. |
 | `list_calls` | `GET /v1/calls` | Calls, newest first. `filter`: `all`, `active` or `recent`; `limit`: 1-200. |
 | `get_call` | `GET /v1/calls/{id}` | One call with status, transcript, recording and metadata. |
 | `get_call_transcript` | `GET /v1/calls/{id}/transcript` | The transcript of one call. |

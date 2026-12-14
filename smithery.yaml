@@ -1,0 +1,31 @@
+# https://smithery.ai/docs/build/project-config
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    required:
+      - voizbotApiToken
+    properties:
+      voizbotApiToken:
+        type: string
+        description: Voizbot API token, from Settings in Voizbot.
+      voizbotPhoneNumberId:
+        type: string
+        description: Default phone number id to call from (optional).
+      voizbotBaseUrl:
+        type: string
+        description: API base URL, with or without /v1 (optional).
+        default: https://api.voizbot.com/v1
+  commandFunction: |-
+    (config) => ({
+      command: 'node',
+      args: ['dist/index.js'],
+      env: {
+        VOIZBOT_API_TOKEN: config.voizbotApiToken,
+        ...(config.voizbotPhoneNumberId ? { VOIZBOT_PHONE_NUMBER_ID: config.voizbotPhoneNumberId } : {}),
+        ...(config.voizbotBaseUrl ? { VOIZBOT_BASE_URL: config.voizbotBaseUrl } : {})
+      }
+    })
+  exampleConfig:
+    voizbotApiToken: vb_your_token
+    voizbotPhoneNumberId: pn_your_number
